@@ -35,7 +35,7 @@ repos:
   - id: pretty-format-yaml
     args: [--autofix]
 - repo: https://github.com/mxr/mirrors-ty
-  rev: 01aac24b89157f044c74bc32d90456df0de87873  # frozen: v0.0.108
+  rev: cdf02fe6340d4f91986a6134f52688f1af9626a8  # frozen: v0.0.114
   hooks:
   - id: ty
     additional_dependencies:
@@ -67,7 +67,7 @@ repos:
     - tenacity
     - types-setuptools
 - repo: https://github.com/mxr/sync-typing-deps
-  rev: fc38ded36eb5fcf5a9f1147d46b28d80761ac427  # frozen: v0.7.1
+  rev: b589e744e50368c291eedd17d53273096894f923  # frozen: v0.7.2
   hooks:
   - id: sync-typing-deps
 - repo: https://github.com/pre-commit/mirrors-mypy
