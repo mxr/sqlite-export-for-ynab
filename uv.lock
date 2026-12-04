@@ -238,7 +238,7 @@ wheels = [
 
 [[package]]
 name = "asyncio-for-ynab"
-version = "1.92.0"
+version = "1.95.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "httpx" },
@@ -246,9 +246,9 @@ dependencies = [
     { name = "python-dateutil" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/6b/43/ec0df337f9a2f9923948bf44362f299268776d20b62b6f20b49fda75b360/asyncio_for_ynab-1.92.0.tar.gz", hash = "sha256:de03feac8382e9c13d6ec9c8749f8420e27b1910f8d07d1ce0ae24c860f63571", size = 115499, upload-time = "2026-11-24T11:20:05.199Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/e3/4c/087808bb8008efa90452b32c0c126990ec259564f50e7a45e296b7b28b0a/asyncio_for_ynab-1.95.0.tar.gz", hash = "sha256:2c4bca89d0d9f7e92811b08e4af9402e88981064351ec9ee246a0c1023cd8aea", size = 117185, upload-time = "2026-12-04T14:40:41.965Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/95/e9/efd95ccd76637b1b9f2040c00a76c624ccad85463e82982243660a10cf3c/asyncio_for_ynab-1.92.0-py3-none-any.whl", hash = "sha256:99e19407852d9b7baddf18178f0005d8e8506661e6ae231ec8cafdb6eb1bc884", size = 409485, upload-time = "2026-11-24T11:20:03.508Z" },
+    { url = "https://files.pythonhosted.org/packages/f2/b3/9a9281b7b7b8abadc2cf89a92740860004cbd4d3f1967c233d13592985ef/asyncio_for_ynab-1.95.0-py3-none-any.whl", hash = "sha256:14e9a31f64ff3c0d7c1e57d390a6a315280170a15243e46117de7c1f44ac550e", size = 412341, upload-time = "2026-12-04T14:40:40.722Z" },
 ]
 
 [[package]]
@@ -1151,7 +1151,7 @@ requires-dist = [
     { name = "aiohttp", specifier = ">=3" },
     { name = "aiopathlib" },
     { name = "aiosqlite" },
-    { name = "asyncio-for-ynab", specifier = "~=1.92.0" },
+    { name = "asyncio-for-ynab", specifier = "~=1.95.0" },
     { name = "fasteners" },
     { name = "rich", specifier = ">=12" },
     { name = "tenacity" },

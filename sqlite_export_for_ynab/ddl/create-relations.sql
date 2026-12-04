@@ -116,6 +116,9 @@ CREATE TABLE IF NOT EXISTS payees (
     , name TEXT
     , transfer_account_id TEXT
     , deleted BOOLEAN
+    , hidden BOOLEAN
+    , categorization TEXT
+    , default_category_id TEXT
     , FOREIGN KEY (plan_id) REFERENCES plans (id)
 )
 ;

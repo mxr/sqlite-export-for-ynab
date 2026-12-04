@@ -14,6 +14,7 @@ from asyncio_for_ynab import Category
 from asyncio_for_ynab import CategoryGroupWithCategories
 from asyncio_for_ynab import CurrencyFormat
 from asyncio_for_ynab import Payee
+from asyncio_for_ynab import PayeeCategorization
 from asyncio_for_ynab import PayeesResponse
 from asyncio_for_ynab import PayeesResponseData
 from asyncio_for_ynab import PlanSummary
@@ -351,8 +352,24 @@ CATEGORY_GROUPS: list[CategoryGroupWithCategories] = [
 ]
 
 PAYEES: list[Payee] = [
-    Payee(id=UUID(PAYEE_ID_1), name="Payee 1", transfer_account_id=None, deleted=False),
-    Payee(id=UUID(PAYEE_ID_2), name="Payee 2", transfer_account_id=None, deleted=False),
+    Payee(
+        id=UUID(PAYEE_ID_1),
+        name="Payee 1",
+        transfer_account_id=None,
+        deleted=False,
+        hidden=False,
+        categorization=PayeeCategorization.HISTORY,
+        default_category_id=None,
+    ),
+    Payee(
+        id=UUID(PAYEE_ID_2),
+        name="Payee 2",
+        transfer_account_id=None,
+        deleted=False,
+        hidden=False,
+        categorization=PayeeCategorization.HISTORY,
+        default_category_id=None,
+    ),
 ]
 
 TRANSACTION_ID_1 = str(uuid4())
