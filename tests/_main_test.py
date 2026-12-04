@@ -574,6 +574,9 @@ async def test_insert_payees(context):
                 "name": PAYEES[0].name,
                 "transfer_account_id": None,
                 "deleted": False,
+                "hidden": False,
+                "categorization": "history",
+                "default_category_id": None,
             },
             {
                 "id": PAYEE_ID_2,
@@ -581,6 +584,9 @@ async def test_insert_payees(context):
                 "name": PAYEES[1].name,
                 "transfer_account_id": None,
                 "deleted": False,
+                "hidden": False,
+                "categorization": "history",
+                "default_category_id": None,
             },
         ],
     )
@@ -606,6 +612,9 @@ async def test_insert_entries_ignores_unknown_keys(context):
                 "name": "Payee",
                 "transfer_account_id": None,
                 "deleted": False,
+                "hidden": None,
+                "categorization": None,
+                "default_category_id": None,
             }
         ],
     )

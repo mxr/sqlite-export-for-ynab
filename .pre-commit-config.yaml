@@ -42,7 +42,7 @@ repos:
     - aiohttp>=3
     - aiopathlib
     - aiosqlite
-    - asyncio-for-ynab~=1.92.0
+    - asyncio-for-ynab~=1.95.0
     - coverage
     - fasteners
     - pytest-asyncio>=1.4.1
@@ -58,7 +58,7 @@ repos:
     - aiohttp>=3
     - aiopathlib
     - aiosqlite
-    - asyncio-for-ynab~=1.92.0
+    - asyncio-for-ynab~=1.95.0
     - coverage
     - fasteners
     - pytest-asyncio>=1.4.1
@@ -78,7 +78,7 @@ repos:
     - aiohttp>=3
     - aiopathlib
     - aiosqlite
-    - asyncio-for-ynab~=1.92.0
+    - asyncio-for-ynab~=1.95.0
     - coverage
     - fasteners
     - pytest-asyncio>=1.4.1
