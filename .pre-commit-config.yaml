@@ -67,7 +67,7 @@ repos:
     - tenacity
     - types-setuptools
 - repo: https://github.com/mxr/sync-typing-deps
-  rev: b589e744e50368c291eedd17d53273096894f923  # frozen: v0.7.2
+  rev: 21f65bf3fca62db0c91fc27eb9c2db575a0e003e  # frozen: v0.8.0
   hooks:
   - id: sync-typing-deps
 - repo: https://github.com/pre-commit/mirrors-mypy
