@@ -95,6 +95,22 @@ repos:
   - id: debug-statements
   - id: end-of-file-fixer
   - id: trailing-whitespace
+- repo: https://github.com/pyrefly-org/pyrefly-pre-commit
+  rev: ee836aa738199a6a83ad47c99870f0762ba12759  # frozen: 1.5.2
+  hooks:
+  - id: pyrefly-check
+    additional_dependencies:
+    - aiohttp>=3
+    - aiopathlib
+    - aiosqlite
+    - asyncio-for-ynab~=1.95.0
+    - coverage
+    - fasteners
+    - pytest-asyncio>=1.4.1
+    - pytest>=9.2.0
+    - rich>=12
+    - tenacity
+    - types-setuptools
 - repo: https://github.com/rhysd/actionlint
   rev: 914e7df21a07ef503a81201c76d2b11c789d3fca  # frozen: v1.7.12
   hooks:
@@ -116,6 +132,22 @@ repos:
   hooks:
   - id: zizmor
     args: [--no-progress, --fix]
+- repo: https://github.com/zubanls/zuban-pre-commit
+  rev: c4b5e7f5a0c1f4837495e4109e61991f1fc44e82  # frozen: v0.11.1
+  hooks:
+  - id: zuban
+    additional_dependencies:
+    - aiohttp>=3
+    - aiopathlib
+    - aiosqlite
+    - asyncio-for-ynab~=1.95.0
+    - coverage
+    - fasteners
+    - pytest-asyncio>=1.4.1
+    - pytest>=9.2.0
+    - rich>=12
+    - tenacity
+    - types-setuptools
 - repo: local
   hooks:
   - id: biome-schema-version
