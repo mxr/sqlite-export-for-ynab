@@ -22,7 +22,7 @@ repos:
     args: [--fix]
   - id: ruff-format
 - repo: https://github.com/biomejs/pre-commit
-  rev: 216d8fa970928fb8a778ca681142e9927f99a77d  # frozen: v2.6.8
+  rev: 547b957af8b765616b8cc291d9cd3156d9e1e430  # frozen: v2.6.10
   hooks:
   - id: biome-check
 - repo: https://github.com/lorenzwalthert/gitignore-tidy
@@ -35,7 +35,7 @@ repos:
   - id: pretty-format-yaml
     args: [--autofix]
 - repo: https://github.com/mxr/mirrors-ty
-  rev: cdf02fe6340d4f91986a6134f52688f1af9626a8  # frozen: v0.0.114
+  rev: ce0116b7ac8f743b0bdd671bd9f3e8d1ebe77775  # frozen: v1.2.0
   hooks:
   - id: ty
     additional_dependencies:
@@ -117,12 +117,12 @@ repos:
   - id: actionlint
     additional_dependencies: [github.com/wasilibs/go-shellcheck/cmd/shellcheck@v0.11.1]
 - repo: https://github.com/sqlfluff/sqlfluff
-  rev: 0a7c698408dc56e5efcbe37edc1ec23c782c003b  # frozen: 4.5.0
+  rev: b623d891afe88ca7866fed41c57175db8f027867  # frozen: 4.6.0
   hooks:
   - id: sqlfluff-fix
     args: [--dialect, sqlite]
 - repo: https://github.com/tombi-toml/tombi-pre-commit
-  rev: 1066584123cce44a99b4818c2b2c4a7e732ff8e9  # frozen: v1.11.3
+  rev: 26cd0bb1497f53caf41ea4990acfca823d866cef  # frozen: v1.11.4
   hooks:
   - id: tombi-format
     args: [--offline, --quiet]
