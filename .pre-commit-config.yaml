@@ -4,7 +4,7 @@ default_language_version:
   python: python3.11
 repos:
 - repo: https://github.com/adamtheturtle/doccmd-pre-commit
-  rev: 00bc9ef5e997f14a87685cf841978ff99af978c9  # frozen: v2026.9.16.1
+  rev: 608f7264f32840be62124e5ec56f91f9db73c672  # frozen: v2026.12.10
   hooks:
   - id: doccmd
     name: doccmd-sqlfluff
@@ -16,13 +16,13 @@ repos:
     - sqlfluff fix --dialect sqlite
     additional_dependencies: [sqlfluff]
 - repo: https://github.com/astral-sh/ruff-pre-commit
-  rev: 9026c9127e153371d7a78dfcb0c45ae2046a3d10  # frozen: v0.17.6
+  rev: 38633d9dcfcefeec97cfd6ca7d3466f08dd696d4  # frozen: v0.17.7
   hooks:
   - id: ruff-check
     args: [--fix]
   - id: ruff-format
 - repo: https://github.com/biomejs/pre-commit
-  rev: 547b957af8b765616b8cc291d9cd3156d9e1e430  # frozen: v2.6.10
+  rev: 144d0024bc1ba674d776068bf383333001e43f71  # frozen: v2.6.11
   hooks:
   - id: biome-check
 - repo: https://github.com/lorenzwalthert/gitignore-tidy
@@ -35,7 +35,7 @@ repos:
   - id: pretty-format-yaml
     args: [--autofix]
 - repo: https://github.com/mxr/mirrors-ty
-  rev: ce0116b7ac8f743b0bdd671bd9f3e8d1ebe77775  # frozen: v1.2.0
+  rev: 568efa6e11e96d808cb488e661161cf5dda63a43  # frozen: v1.4.0
   hooks:
   - id: ty
     additional_dependencies:
@@ -96,7 +96,7 @@ repos:
   - id: end-of-file-fixer
   - id: trailing-whitespace
 - repo: https://github.com/pyrefly-org/pyrefly-pre-commit
-  rev: ee836aa738199a6a83ad47c99870f0762ba12759  # frozen: 1.5.2
+  rev: e75cb0d2b7ba6fb6f774954f08f6e2a45dc6cf1d  # frozen: 1.5.3
   hooks:
   - id: pyrefly-check
     additional_dependencies:
@@ -122,7 +122,7 @@ repos:
   - id: sqlfluff-fix
     args: [--dialect, sqlite]
 - repo: https://github.com/tombi-toml/tombi-pre-commit
-  rev: 26cd0bb1497f53caf41ea4990acfca823d866cef  # frozen: v1.11.4
+  rev: da554525c80511263760baeff0285b8c4b0810a3  # frozen: v1.12.0
   hooks:
   - id: tombi-format
     args: [--offline, --quiet]
@@ -133,7 +133,7 @@ repos:
   - id: zizmor
     args: [--no-progress, --fix]
 - repo: https://github.com/zubanls/zuban-pre-commit
-  rev: c4b5e7f5a0c1f4837495e4109e61991f1fc44e82  # frozen: v0.11.1
+  rev: c4dee47cdeb2a00239749e953741180ab7b165d5  # frozen: v0.11.2
   hooks:
   - id: zuban
     additional_dependencies:
