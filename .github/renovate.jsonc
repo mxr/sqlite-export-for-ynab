@@ -21,9 +21,9 @@
     {
       "customType": "regex",
       "managerFilePatterns": ["/^\\.pre-commit-config\\.yaml$/"],
-      "matchStrings": ["github\\.com/wasilibs/go-shellcheck/cmd/shellcheck@(?<currentValue>v[^\\s,\\]]+)"],
-      "depNameTemplate": "github.com/wasilibs/go-shellcheck",
-      "datasourceTemplate": "go"
+      "matchStrings": ["shellcheck-py==(?<currentValue>[^\\s,\\]]+)"],
+      "depNameTemplate": "shellcheck-py",
+      "datasourceTemplate": "pypi"
     }
   ],
   "extends": ["config:recommended", ":disableDependencyDashboard", "customManagers:githubActionsVersions"],
