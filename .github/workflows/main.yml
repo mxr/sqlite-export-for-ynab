@@ -9,9 +9,14 @@ on:
 
 permissions: {}
 
+concurrency:
+  group: main-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   changes:
     runs-on: ubuntu-26.04
+    timeout-minutes: 10
     outputs:
       project_files: ${{ steps.filter.outputs.project_files }}
     steps:
@@ -46,6 +51,7 @@ jobs:
     needs: [changes, main-real]
     if: always()
     runs-on: ubuntu-26.04
+    timeout-minutes: 10
     steps:
     - env:
         PROJECT_FILES: ${{ needs.changes.outputs.project_files }}
@@ -75,6 +81,7 @@ jobs:
     needs: [changes, main-win-real]
     if: always()
     runs-on: ubuntu-26.04
+    timeout-minutes: 10
     steps:
     - env:
         PROJECT_FILES: ${{ needs.changes.outputs.project_files }}
