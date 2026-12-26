@@ -39,7 +39,7 @@ repos:
   rev: b55449a0754b438074f9b5fdc65b40faa032282d  # frozen: v3.1.0
   hooks:
   - id: arbitre
-    args: [--profile=correctness, --fix]
+    args: [--fix]
     additional_dependencies: [shellcheck-py==0.12.0.1]
 - repo: https://github.com/mxr/mirrors-ty
   rev: 1e4414c175bba02399dd995906fa4c2f7dd19e9b  # frozen: v1.5.0
