@@ -23,7 +23,7 @@ repos:
     args: [--fix]
   - id: ruff-format
 - repo: https://github.com/biomejs/pre-commit
-  rev: 144d0024bc1ba674d776068bf383333001e43f71  # frozen: v2.6.11
+  rev: 72e7e5f7e7fb4d7dd06751a27726f684c113b7e4  # frozen: v2.6.12
   hooks:
   - id: biome-check
 - repo: https://github.com/lorenzwalthert/gitignore-tidy
@@ -36,7 +36,7 @@ repos:
   - id: pretty-format-yaml
     args: [--autofix]
 - repo: https://github.com/mxr/mirrors-arbitre
-  rev: b55449a0754b438074f9b5fdc65b40faa032282d  # frozen: v3.1.0
+  rev: e137b9932b61efcfc03f62d795d2548dd85b9bd7  # frozen: v3.2.0
   hooks:
   - id: arbitre
     args: [--fix]
@@ -124,7 +124,7 @@ repos:
   - id: sqlfluff-fix
     args: [--dialect, sqlite]
 - repo: https://github.com/tombi-toml/tombi-pre-commit
-  rev: 5cc0c4cc287dae6446dfa03319daaa93bce5568f  # frozen: v1.12.1
+  rev: cbfcc3d0a310317bbd60cc1873603fad21e10a3e  # frozen: v1.12.10
   hooks:
   - id: tombi-format
     args: [--offline, --quiet]
