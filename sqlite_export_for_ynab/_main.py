@@ -111,15 +111,124 @@ _PROGRESS_COLUMNS = (
 )
 
 
-def resolve_token(token_override: str | None = None) -> str:
-    token = token_override or os.environ.get(_ENV_TOKEN, "")
-    if token:
-        return token
+@dataclass
+class _Context:
+    progress: Progress
+    con: aiosqlite.Connection
+    lock: fasteners.InterProcessLock
+    api_client: ApiClient
 
-    raise ValueError(
-        f"Must set YNAB access token as {_ENV_TOKEN!r} environment variable or pass "
-        "token_override directly. See https://api.ynab.com/#personal-access-tokens"
-    )
+
+@dataclass
+class _YnabPlanData:
+    accounts: list[Account]
+    category_groups: list[CategoryGroupWithCategories]
+    payees: list[Payee]
+    transactions: list[TransactionDetail]
+    server_knowledge: int
+    scheduled_transactions: list[ScheduledTransactionDetail]
+
+    def has_data(self) -> bool:
+        return any(
+            getattr(self, field.name)
+            for field in fields(self)
+            if field.name != "server_knowledge"
+        )
+
+
+_LOAN_ACCOUNT_PERIODIC_VALUES = frozenset(
+    ("debt_escrow_amounts", "debt_interest_rates", "debt_minimum_payments")
+)
+
+
+@dataclass(slots=True)
+class _ProgressYnab:
+    context: _Context
+    plan_id: str
+    lkos: dict[str, int]
+    task_id: TaskID
+
+    async def get(self, endpoint: Callable[..., Awaitable[_T]]) -> _T:
+        async for attempt in AsyncRetrying(stop=stop_after_attempt(3)):
+            with attempt:
+                try:
+                    return await endpoint(
+                        plan_id=self.plan_id,
+                        last_knowledge_of_server=self.lkos.get(self.plan_id),
+                    )
+                finally:
+                    self.context.progress.update(self.task_id, advance=1)
+        raise AssertionError("unreachable")
+
+
+@dataclass(slots=True, frozen=True)
+class ChunkedTransactionsApi:
+    api_client: ApiClient
+    first_month: date
+
+    async def get_transactions(
+        self, *, plan_id: str, last_knowledge_of_server: int | None
+    ) -> TransactionsResponse:
+        transactions_api = TransactionsApi(self.api_client)
+        if last_knowledge_of_server is not None:
+            return await transactions_api.get_transactions(
+                plan_id=plan_id,
+                last_knowledge_of_server=last_knowledge_of_server,
+            )
+        return await self._get(transactions_api, plan_id)
+
+    async def _get(
+        self, transactions_api: TransactionsApi, plan_id: str
+    ) -> TransactionsResponse:
+        today = datetime.now().astimezone().date()
+        responses = await asyncio.gather(
+            *(
+                self._chunk(transactions_api, plan_id, sd, ud)
+                for sd, ud in _quarterly(self.first_month, today)
+            )
+        )
+        transactions = [t for r in responses for t in r.data.transactions]
+        ids = [t.id for t in transactions]
+        assert len(set(ids)) == len(ids)  # paranoid check for no overlap across chunks
+        return TransactionsResponse(
+            data=TransactionsResponseData(
+                transactions=transactions,
+                server_knowledge=max(r.data.server_knowledge for r in responses),
+            )
+        )
+
+    @retry(stop=stop_after_attempt(3))
+    async def _chunk(
+        self,
+        transactions_api: TransactionsApi,
+        plan_id: str,
+        since_date: date,
+        until_date: date,
+    ) -> TransactionsResponse:
+        return await transactions_api.get_transactions(
+            plan_id=plan_id,
+            since_date=since_date,
+            until_date=until_date,
+        )
+
+
+def _quarterly(first_month: date, today: date) -> Iterator[tuple[date, date]]:
+    since_date = first_month
+    while since_date <= today:
+        until_date = min(_add_months(since_date, 3) - timedelta(days=1), today)
+        yield since_date, until_date
+        since_date = until_date + timedelta(days=1)
+
+
+def _add_months(d: date, months: int) -> date:
+    month_index = d.month - 1 + months
+    return date(d.year + month_index // 12, month_index % 12 + 1, 1)
+
+
+def main(
+    argv: Sequence[str] | None = None, *, token_override: str | None = None
+) -> int:
+    return asyncio.run(async_main(argv, token_override=token_override))
 
 
 async def async_main(
@@ -170,87 +279,15 @@ def default_db_path() -> Path:
     )
 
 
-def _print(message: str, *, quiet: bool) -> None:
-    if not quiet:
-        print(message)
+def resolve_token(token_override: str | None = None) -> str:
+    token = token_override or os.environ.get(_ENV_TOKEN, "")
+    if token:
+        return token
 
-
-@dataclass
-class _Context:
-    progress: Progress
-    con: aiosqlite.Connection
-    lock: fasteners.InterProcessLock
-    api_client: ApiClient
-
-
-@dataclass
-class _YnabPlanData:
-    accounts: list[Account]
-    category_groups: list[CategoryGroupWithCategories]
-    payees: list[Payee]
-    transactions: list[TransactionDetail]
-    server_knowledge: int
-    scheduled_transactions: list[ScheduledTransactionDetail]
-
-    def has_data(self) -> bool:
-        return any(
-            getattr(self, field.name)
-            for field in fields(self)
-            if field.name != "server_knowledge"
-        )
-
-
-@asynccontextmanager
-async def _context(
-    db: Path,
-    configuration: Configuration,
-    *,
-    quiet: bool,
-    timeout: float = _SYNC_LOCK_TIMEOUT,
-) -> AsyncGenerator[_Context]:
-    progress = Progress(*_PROGRESS_COLUMNS, disable=quiet)
-    lock_path = db.parent / f"{db.name}.lock"
-    lock = fasteners.InterProcessLock(lock_path)
-    # ApiClient's constructor builds an SSL context (loads certs from disk),
-    # so build it off the event loop thread.
-    api_client = await asyncio.to_thread(ApiClient, configuration)
-    async with (
-        api_client,
-        aiosqlite.connect(db) as con,
-    ):
-        con.row_factory = aiosqlite.Row
-        loop = asyncio.get_running_loop()
-        deadline = loop.time() + timeout
-        _print("Acquiring lock...", quiet=quiet)
-        while True:
-            acquired = await asyncio.to_thread(lock.acquire, False)
-            if acquired:
-                _print("Done", quiet=quiet)
-                break
-            if loop.time() >= deadline:
-                raise TimeoutError(
-                    f"Timed out waiting {timeout} seconds for sync lock at {lock.path}"
-                )
-            await asyncio.sleep(0.1)
-
-        try:
-            yield _Context(progress, con, lock, api_client)
-        finally:
-            try:
-                await asyncio.to_thread(lock.release)
-            finally:
-                await AsyncPath(lock_path).unlink(missing_ok=True)
-
-
-@contextmanager
-def _progress(context: _Context) -> Generator[None]:
-    context.progress.start()
-    try:
-        yield
-    finally:
-        context.progress.stop()
-        for task_id in context.progress.task_ids:
-            context.progress.remove_task(task_id)
+    raise ValueError(
+        f"Must set YNAB access token as {_ENV_TOKEN!r} environment variable or pass "
+        "token_override directly. See https://api.ynab.com/#personal-access-tokens"
+    )
 
 
 async def sync(
@@ -301,8 +338,67 @@ async def sync(
             _print("No new data fetched", quiet=quiet)
 
 
-async def contents(filename: str) -> str:
-    return await AsyncPath(str(resources.files(ddl) / filename)).read_text()
+@asynccontextmanager
+async def _context(
+    db: Path,
+    configuration: Configuration,
+    *,
+    quiet: bool,
+    timeout: float = _SYNC_LOCK_TIMEOUT,
+) -> AsyncGenerator[_Context]:
+    progress = Progress(*_PROGRESS_COLUMNS, disable=quiet)
+    lock_path = db.parent / f"{db.name}.lock"
+    lock = fasteners.InterProcessLock(lock_path)
+    # ApiClient's constructor builds an SSL context (loads certs from disk),
+    # so build it off the event loop thread.
+    api_client = await asyncio.to_thread(ApiClient, configuration)
+    async with (
+        api_client,
+        aiosqlite.connect(db) as con,
+    ):
+        con.row_factory = aiosqlite.Row
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + timeout
+        _print("Acquiring lock...", quiet=quiet)
+        while True:
+            acquired = await asyncio.to_thread(lock.acquire, False)
+            if acquired:
+                _print("Done", quiet=quiet)
+                break
+            if loop.time() >= deadline:
+                raise TimeoutError(
+                    f"Timed out waiting {timeout} seconds for sync lock at {lock.path}"
+                )
+            await asyncio.sleep(0.1)
+
+        try:
+            yield _Context(progress, con, lock, api_client)
+        finally:
+            try:
+                await asyncio.to_thread(lock.release)
+            finally:
+                await AsyncPath(lock_path).unlink(missing_ok=True)
+
+
+def _print(message: str, *, quiet: bool) -> None:
+    if not quiet:
+        print(message)
+
+
+@retry(stop=stop_after_attempt(3))
+async def _get_plan_summaries(api_client: ApiClient) -> list[PlanSummary]:
+    return (await PlansApi(api_client).get_plans()).data.plans
+
+
+@contextmanager
+def _progress(context: _Context) -> Generator[None]:
+    context.progress.start()
+    try:
+        yield
+    finally:
+        context.progress.stop()
+        for task_id in context.progress.task_ids:
+            context.progress.remove_task(task_id)
 
 
 async def get_relations(cur: aiosqlite.Cursor) -> set[str]:
@@ -317,6 +413,46 @@ async def get_last_knowledge_of_server(cur: aiosqlite.Cursor) -> dict[str, int]:
         "SELECT id, last_knowledge_of_server FROM plans",
     )
     return {r["id"]: r["last_knowledge_of_server"] for r in await cur.fetchall()}
+
+
+async def _get_all_ynab(
+    context: _Context, plans: list[PlanSummary], lkos: dict[str, int], task_id: TaskID
+) -> dict[str, _YnabPlanData]:
+    return dict(
+        await asyncio.gather(
+            *(_get_plan_data(context, plan, lkos, task_id) for plan in plans)
+        )
+    )
+
+
+async def _get_plan_data(
+    context: _Context, plan: PlanSummary, lkos: dict[str, int], task_id: TaskID
+) -> tuple[str, _YnabPlanData]:
+    plan_id = str(plan.id)
+    assert plan.first_month is not None
+    py = _ProgressYnab(context, plan_id, lkos, task_id)
+    accounts, categories, payees, transactions, scheduled = await asyncio.gather(
+        py.get(AccountsApi(context.api_client).get_accounts),
+        py.get(CategoriesApi(context.api_client).get_categories),
+        py.get(PayeesApi(context.api_client).get_payees),
+        py.get(
+            ChunkedTransactionsApi(
+                context.api_client, plan.first_month
+            ).get_transactions
+        ),
+        py.get(ScheduledTransactionsApi(context.api_client).get_scheduled_transactions),
+    )
+    return (
+        plan_id,
+        _YnabPlanData(
+            accounts=accounts.data.accounts,
+            category_groups=categories.data.category_groups,
+            payees=payees.data.payees,
+            transactions=transactions.data.transactions,
+            server_knowledge=transactions.data.server_knowledge,
+            scheduled_transactions=scheduled.data.scheduled_transactions,
+        ),
+    )
 
 
 async def insert_plan_data(
@@ -388,11 +524,6 @@ async def insert_plans(
                     for plan in plan_batch
                 ),
             )
-
-
-_LOAN_ACCOUNT_PERIODIC_VALUES = frozenset(
-    ("debt_escrow_amounts", "debt_interest_rates", "debt_minimum_payments")
-)
 
 
 async def insert_accounts(
@@ -611,136 +742,5 @@ async def insert_entries(
             context.progress.update(task_id, advance=len(values_batch))
 
 
-@retry(stop=stop_after_attempt(3))
-async def _get_plan_summaries(api_client: ApiClient) -> list[PlanSummary]:
-    return (await PlansApi(api_client).get_plans()).data.plans
-
-
-async def _get_all_ynab(
-    context: _Context, plans: list[PlanSummary], lkos: dict[str, int], task_id: TaskID
-) -> dict[str, _YnabPlanData]:
-    return dict(
-        await asyncio.gather(
-            *(_get_plan_data(context, plan, lkos, task_id) for plan in plans)
-        )
-    )
-
-
-async def _get_plan_data(
-    context: _Context, plan: PlanSummary, lkos: dict[str, int], task_id: TaskID
-) -> tuple[str, _YnabPlanData]:
-    plan_id = str(plan.id)
-    assert plan.first_month is not None
-    py = _ProgressYnab(context, plan_id, lkos, task_id)
-    accounts, categories, payees, transactions, scheduled = await asyncio.gather(
-        py.get(AccountsApi(context.api_client).get_accounts),
-        py.get(CategoriesApi(context.api_client).get_categories),
-        py.get(PayeesApi(context.api_client).get_payees),
-        py.get(
-            ChunkedTransactionsApi(
-                context.api_client, plan.first_month
-            ).get_transactions
-        ),
-        py.get(ScheduledTransactionsApi(context.api_client).get_scheduled_transactions),
-    )
-    return (
-        plan_id,
-        _YnabPlanData(
-            accounts=accounts.data.accounts,
-            category_groups=categories.data.category_groups,
-            payees=payees.data.payees,
-            transactions=transactions.data.transactions,
-            server_knowledge=transactions.data.server_knowledge,
-            scheduled_transactions=scheduled.data.scheduled_transactions,
-        ),
-    )
-
-
-@dataclass(slots=True)
-class _ProgressYnab:
-    context: _Context
-    plan_id: str
-    lkos: dict[str, int]
-    task_id: TaskID
-
-    async def get(self, endpoint: Callable[..., Awaitable[_T]]) -> _T:
-        async for attempt in AsyncRetrying(stop=stop_after_attempt(3)):
-            with attempt:
-                try:
-                    return await endpoint(
-                        plan_id=self.plan_id,
-                        last_knowledge_of_server=self.lkos.get(self.plan_id),
-                    )
-                finally:
-                    self.context.progress.update(self.task_id, advance=1)
-        raise AssertionError("unreachable")
-
-
-@dataclass(slots=True, frozen=True)
-class ChunkedTransactionsApi:
-    api_client: ApiClient
-    first_month: date
-
-    async def get_transactions(
-        self, *, plan_id: str, last_knowledge_of_server: int | None
-    ) -> TransactionsResponse:
-        transactions_api = TransactionsApi(self.api_client)
-        if last_knowledge_of_server is not None:
-            return await transactions_api.get_transactions(
-                plan_id=plan_id,
-                last_knowledge_of_server=last_knowledge_of_server,
-            )
-        return await self._get(transactions_api, plan_id)
-
-    async def _get(
-        self, transactions_api: TransactionsApi, plan_id: str
-    ) -> TransactionsResponse:
-        today = datetime.now().astimezone().date()
-        responses = await asyncio.gather(
-            *(
-                self._chunk(transactions_api, plan_id, sd, ud)
-                for sd, ud in _quarterly(self.first_month, today)
-            )
-        )
-        transactions = [t for r in responses for t in r.data.transactions]
-        ids = [t.id for t in transactions]
-        assert len(set(ids)) == len(ids)  # paranoid check for no overlap across chunks
-        return TransactionsResponse(
-            data=TransactionsResponseData(
-                transactions=transactions,
-                server_knowledge=max(r.data.server_knowledge for r in responses),
-            )
-        )
-
-    @retry(stop=stop_after_attempt(3))
-    async def _chunk(
-        self,
-        transactions_api: TransactionsApi,
-        plan_id: str,
-        since_date: date,
-        until_date: date,
-    ) -> TransactionsResponse:
-        return await transactions_api.get_transactions(
-            plan_id=plan_id,
-            since_date=since_date,
-            until_date=until_date,
-        )
-
-
-def _add_months(d: date, months: int) -> date:
-    month_index = d.month - 1 + months
-    return date(d.year + month_index // 12, month_index % 12 + 1, 1)
-
-
-def _quarterly(first_month: date, today: date) -> Iterator[tuple[date, date]]:
-    since_date = first_month
-    while since_date <= today:
-        until_date = min(_add_months(since_date, 3) - timedelta(days=1), today)
-        yield since_date, until_date
-        since_date = until_date + timedelta(days=1)
-
-
-def main(
-    argv: Sequence[str] | None = None, *, token_override: str | None = None
-) -> int:
-    return asyncio.run(async_main(argv, token_override=token_override))
+async def contents(filename: str) -> str:
+    return await AsyncPath(str(resources.files(ddl) / filename)).read_text()

@@ -88,19 +88,6 @@ from testing.fixtures import scheduled_transactions_response
 from testing.fixtures import transactions_response
 
 
-async def fetchall(con, query):
-    async with con.cursor() as cur:
-        await cur.execute(query)
-        return await cur.fetchall()
-
-
-def assert_rows(rows, expected_rows):
-    assert len(rows) == len(expected_rows)
-    for row, expected in zip(rows, expected_rows, strict=True):
-        actual = dict(row)
-        assert {k: actual[k] for k in expected} == expected
-
-
 @pytest_asyncio.fixture
 async def context(tmp_path):
     with Progress(*_PROGRESS_COLUMNS, disable=True) as progress:
@@ -947,6 +934,19 @@ async def test_insert_scheduled_transactions(context):
             },
         ],
     )
+
+
+async def fetchall(con, query):
+    async with con.cursor() as cur:
+        await cur.execute(query)
+        return await cur.fetchall()
+
+
+def assert_rows(rows, expected_rows):
+    assert len(rows) == len(expected_rows)
+    for row, expected in zip(rows, expected_rows, strict=True):
+        actual = dict(row)
+        assert {k: actual[k] for k in expected} == expected
 
 
 @patch(
